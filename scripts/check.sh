@@ -1136,7 +1136,7 @@ with TemporaryDirectory() as directory:
             assert sample not in text, sample
     assert Path(state["test_log_path"]).read_text() == log
 assert review.log_excerpt("first block\n\nlast block\nstill last\n") == "last block\nstill last"
-print("log excerpt checks")
+print("log excerpt checks: green")
 PY
 uv run python - <<'PY'
 import json
