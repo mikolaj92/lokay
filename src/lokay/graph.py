@@ -308,7 +308,7 @@ def pick(snapshot: Snapshot) -> Pick | None:
                 continue
             retry_at = state.get("retry_at", 0)
             last_attempt = state.get("last_attempt", 0)
-            pending = state.get("result") == "pending" and state.get("node") in ("build", "check")
+            pending = state.get("result") == "pending" and state.get("node") in ("plan", "build", "check")
             if retry_at > snapshot.now:
                 continue
             if pending and last_activity(state) + 300 > snapshot.now and retry_at <= 0:
@@ -317,7 +317,9 @@ def pick(snapshot: Snapshot) -> Pick | None:
                     or (pending and last_activity(state) + 300 <= snapshot.now)
                     or (state.get("result") == "failed" and retry_at <= 0
                         and state.get("node") in ("check", "fix", "merge") and state.get("pr")
-                        and last_activity(state) + 300 <= snapshot.now)):
+                        and last_activity(state) + 300 <= snapshot.now)
+                    or (state.get("result") == "fix" and state.get("node") == "fix"
+                        and state.get("pr") and last_activity(state) + 300 <= snapshot.now)):
                 continue
             due.append((retry_at, last_attempt, issue, state))
         if due:
