@@ -228,7 +228,7 @@ def parse_finding(raw: dict) -> Finding | Note:
     rule = text("rule_id")
     if text("plik"):
         if not rule:
-            return Note(lens, text("pytanie"), text("note") or f"Missing rule_id for: {text('plik')}", _raw=dict(raw))
+            raise ValueError(f"finding without rule_id: {text('plik')}")
         return Finding(text("plik"), line("linia_od"), line("linia_do"), text("zmiana"), lens,
                        tuple(raw.get("lenses") or ()), rule_id=rule, _raw=dict(raw))
     return Note(lens, text("pytanie"), text("note"), _raw=dict(raw))
