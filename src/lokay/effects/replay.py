@@ -293,9 +293,9 @@ def segment(path: Path, rows: list[dict], *, rerecord: Path | None = None) -> di
         home = sandbox / "home"
         store.ensure_directory(home)
         stack.enter_context(patch.dict(os.environ, {**manifest.get("env", {}), "HOME": str(home),
-                                                   "LOKAY2_DECISION_API": manifest.get("api", "mini"),
-                                                   "LOKAY2_DECISION_MODEL": manifest.get("model", ""),
-                                                   "LOKAY2_DECISION_BASE_URL": "https://offline.invalid"}, clear=True))
+                                                   "LOKAY_DECISION_API": manifest.get("api", "mini"),
+                                                   "LOKAY_DECISION_MODEL": manifest.get("model", ""),
+                                                   "LOKAY_DECISION_BASE_URL": "https://offline.invalid"}, clear=True))
         for module in (config, store, import_module("lokay.observe")):
             for name, value in (("HOME", home / ".lokay"), ("RUNS", home / ".lokay/runs"), ("LOCKS", home / ".lokay/locks")):
                 if hasattr(module, name):

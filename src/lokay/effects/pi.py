@@ -377,9 +377,9 @@ def _pi_admission(argv, env):
         yield
         return
     child = os.environ if env is None else env
-    workers = child.get("LOKAY2_WORKERS", "2")
+    workers = child.get("LOKAY_WORKERS", "2")
     if workers not in ("1", "2", "3"):
-        raise ValueError("LOKAY2_WORKERS must be 1, 2 or 3")
+        raise ValueError("LOKAY_WORKERS must be 1, 2 or 3")
     idle = None
     while True:
         held = None
@@ -562,7 +562,7 @@ def run_pi(
     argv = ["pi", "-p", *harness_args]
     if json_mode:
         argv += ["--mode", "json"]
-    argv += ["--provider", env.get("LOKAY2_PROVIDER", ""), "--model", env.get("LOKAY2_MODEL", ""), prompt]
+    argv += ["--provider", env.get("LOKAY_PROVIDER", ""), "--model", env.get("LOKAY_MODEL", ""), prompt]
     try:
         proc = run_process(
             sandboxed(argv, worktree, env, extra_dir),
@@ -617,8 +617,8 @@ def pi_step(
     worktree = cwd if cwd is not None else Path.cwd()
     child = pi_env(os.environ if env is None else env, worktree)
     try:
-        provider = child.get("LOKAY2_PROVIDER", "")
-        model = child.get("LOKAY2_MODEL", "")
+        provider = child.get("LOKAY_PROVIDER", "")
+        model = child.get("LOKAY_MODEL", "")
         if not provider or not model:
             return {"result": "failed", "artifact": ""}
         from lokay import store

@@ -256,20 +256,20 @@ def _decide(internal: Mapping, recorder: list | None = None, api: str | None = N
     from lokay.effects.pi import run_process
     from lokay.effects.retry import retry
 
-    api = api or os.environ.get("LOKAY2_DECISION_API") or "mini"
+    api = api or os.environ.get("LOKAY_DECISION_API") or "mini"
     if model is None:
-        model = "" if api == "mini" else os.environ.get("LOKAY2_DECISION_MODEL") or os.environ["LOKAY2_MODEL"]
-    base = os.environ["LOKAY2_DECISION_BASE_URL"].rstrip("/")
+        model = "" if api == "mini" else os.environ.get("LOKAY_DECISION_MODEL") or os.environ["LOKAY_MODEL"]
+    base = os.environ["LOKAY_DECISION_BASE_URL"].rstrip("/")
     path = {"mini": "/v1/decisions", "tensorfold": "/v1/decisions", "chat": "/chat/completions"}[api]
     body = dumps(to_wire(api, model, internal, reasoning))
-    timeout = str(int(float(os.environ.get("LOKAY2_DECISION_TIMEOUT") or (180 if api == "chat" else 30))))
+    timeout = str(int(float(os.environ.get("LOKAY_DECISION_TIMEOUT") or (180 if api == "chat" else 30))))
     cmd = [
         "curl", "-sS", "-m", timeout,
         "-w", "\n%{http_code}",
         "-H", "content-type: application/json",
         "-d", body,
     ]
-    key = os.environ.get("LOKAY2_DECISION_API_KEY")
+    key = os.environ.get("LOKAY_DECISION_API_KEY")
     if key:
         cmd.extend(["-H", "@-"])
     cmd.append(base + path)

@@ -175,7 +175,7 @@ def log_event(kind: str, *, _env=None, **fields) -> None:
                             shutil.copyfileobj(source, target)
                         temporary.replace(blob.with_suffix(".gz"))
                         blob.unlink()
-                maximum = max(0, float(os.environ.get("LOKAY2_TICKS_MAX_MB", "300"))) * 1024 * 1024
+                maximum = max(0, float(os.environ.get("LOKAY_TICKS_MAX_MB", "300"))) * 1024 * 1024
                 size = sum(path.stat().st_size for path in directory.rglob("*") if path.is_file())
                 if size <= maximum:
                     return
@@ -232,7 +232,7 @@ def log_event(kind: str, *, _env=None, **fields) -> None:
 
 
 def deploy_fingerprint() -> dict:
-    repos = Path(os.environ.get("LOKAY2_REPOS_FILE") or ROOT / "repos.yaml").resolve()
+    repos = Path(os.environ.get("LOKAY_REPOS_FILE") or ROOT / "repos.yaml").resolve()
     if repos == (HOME / "deploy-repos.yaml").resolve():
         recorded = json.loads((HOME / "deploy.json").read_text())
         repos = Path(recorded["repos_file"])
@@ -265,12 +265,12 @@ def record_deploy() -> None:
         raw = repos.read_bytes()
         fingerprint.update(repos_file=str(repos), repos_sha256=hashlib.sha256(raw).hexdigest(),
                            values={key: os.environ.get(key) for key in (
-                               "LOKAY2_PROVIDER", "LOKAY2_MODEL", "LOKAY2_DECISION_API",
-                               "LOKAY2_DECISION_BASE_URL", "LOKAY2_DECISION_MODEL")
+                               "LOKAY_PROVIDER", "LOKAY_MODEL", "LOKAY_DECISION_API",
+                               "LOKAY_DECISION_BASE_URL", "LOKAY_DECISION_MODEL")
                                    if not any(word in key for word in ("TOKEN", "KEY", "SECRET", "PASSWORD"))})
         write_text_atomic(HOME / "deploy-repos.yaml", raw.decode())
         write_json(path, fingerprint)
-        os.environ["LOKAY2_REPOS_FILE"] = str(repos)
+        os.environ["LOKAY_REPOS_FILE"] = str(repos)
         config._load_repos.cache_clear()
 
 
@@ -300,7 +300,7 @@ def enforce_deploy() -> None:
             snapshot = HOME / "deploy-repos.yaml"
             if hashlib.sha256(snapshot.read_bytes()).hexdigest() != recorded["repos_sha256"]:
                 raise ValueError("deployed repos fingerprint mismatch")
-            os.environ["LOKAY2_REPOS_FILE"] = str(snapshot)
+            os.environ["LOKAY_REPOS_FILE"] = str(snapshot)
         config._load_repos.cache_clear()
 
 
@@ -623,9 +623,9 @@ def save_run(repo: str, issue: int, state: dict) -> None:
 
 
 def worker_index() -> str | None:
-    worker = os.environ.get("LOKAY2_WORKER")
+    worker = os.environ.get("LOKAY_WORKER")
     if worker is not None and worker not in ("0", "1", "2"):
-        raise ValueError("LOKAY2_WORKER must be 0, 1 or 2")
+        raise ValueError("LOKAY_WORKER must be 0, 1 or 2")
     return worker
 
 

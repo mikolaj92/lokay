@@ -70,8 +70,8 @@ class PiSubstrate:
         return ("[ACTION] pi -p\n[OBSERVATION]\n" + stream_path.read_text()[:obs_trunc])[:max_chars]
 
     def preflight(self):
-        if not os.environ.get("LOKAY2_PROVIDER") or not os.environ.get("LOKAY2_MODEL"):
-            raise RuntimeError("Set LOKAY2_PROVIDER and LOKAY2_MODEL before running lokay")
+        if not os.environ.get("LOKAY_PROVIDER") or not os.environ.get("LOKAY_MODEL"):
+            raise RuntimeError("Set LOKAY_PROVIDER and LOKAY_MODEL before running lokay")
 
 
 class PiProposer(Proposer):
@@ -103,7 +103,7 @@ class LokayAdapter:
             self.prompt += "\n\nCheck findings:\n" + json.dumps(findings, ensure_ascii=False)
         self.substrate = PiSubstrate(self._launch)
         self.library = Library(HOME / "harness2/library/agg", self.domain, PI_SURFACE)
-        channel = ChannelSpec("pi", f"{os.environ.get('LOKAY2_PROVIDER', '')}/{os.environ.get('LOKAY2_MODEL', '')}")
+        channel = ChannelSpec("pi", f"{os.environ.get('LOKAY_PROVIDER', '')}/{os.environ.get('LOKAY_MODEL', '')}")
         self.spec = BenchSpec(
             name="lokay", runs_root=HOME / "harness2/runs" / self.domain,
             install_mode="workspace_agents_md", prompts=BenchPrompts(work="Implement the repository issue. Return a patch and explain the change."),

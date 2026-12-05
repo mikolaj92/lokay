@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Caretaker for LaunchAgent ai.mikolaj.lokay2.
+# Caretaker for LaunchAgent ai.mikolaj.lokay.
 main() {
 set -uo pipefail
 
-worker_index="${LOKAY2_WORKER-}"
+worker_index="${LOKAY_WORKER-}"
 export HOME="${HOME:-${TMPDIR:-/tmp}/lokay-${UID:-unknown}}"
 export PATH="$(printf '%s' "$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin" | /usr/bin/awk -v RS=: '!seen[$0]++ {printf "%s%s", sep, $0; sep=":"}')"
 if [[ -f "$HOME/.config/lokay/env" ]]; then
@@ -12,15 +12,15 @@ if [[ -f "$HOME/.config/lokay/env" ]]; then
   set +a
 fi
 if [[ -n "$worker_index" ]]; then
-  export LOKAY2_WORKER="$worker_index"
+  export LOKAY_WORKER="$worker_index"
 fi
 
 export LOKAY_ROOT="${LOKAY_ROOT-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
-export LOKAY2_PROVIDER="${LOKAY2_PROVIDER-omniroute}"
-export LOKAY2_MODEL="${LOKAY2_MODEL-pi}"
-export LOKAY2_DECISION_API="${LOKAY2_DECISION_API-mini}"
-export LOKAY2_DECISION_BASE_URL="${LOKAY2_DECISION_BASE_URL-http://192.168.1.52:8005}"
-export LOKAY2_DECISION_MODEL="${LOKAY2_DECISION_MODEL-GLM-5.3-Flash-EXL3}"
+export LOKAY_PROVIDER="${LOKAY_PROVIDER-m5ultra}"
+export LOKAY_MODEL="${LOKAY_MODEL-Qwen4-35B-A3B-oQ4e-mtp}"
+export LOKAY_DECISION_API="${LOKAY_DECISION_API-chat}"
+export LOKAY_DECISION_BASE_URL="${LOKAY_DECISION_BASE_URL-http://192.168.1.50:8000/v1}"
+export LOKAY_DECISION_MODEL="${LOKAY_DECISION_MODEL-Qwen4-35B-A3B-oQ4e-mtp}"
 export LOKAY_TICK_SECONDS="${LOKAY_TICK_SECONDS-60}"
 ROOT="$LOKAY_ROOT"
 export LOKAY_VERSION="$(git -C "$ROOT" rev-parse HEAD)"
@@ -43,13 +43,13 @@ mkdir -p "$(dirname -- "$LOG")" || exit 73
 if [[ "${1:-}" == "--monitor" ]]; then
   exec "$ROOT/.venv/bin/lokay" monitor >>"$LOG" 2>&1
 fi
-export LOKAY2_WORKERS="${LOKAY2_WORKERS-2}"
-case "$LOKAY2_WORKERS" in
+export LOKAY_WORKERS="${LOKAY_WORKERS-2}"
+case "$LOKAY_WORKERS" in
   1|2|3) ;;
-  *) printf 'LOKAY2_WORKERS must be 1, 2 or 3\n' >&2; exit 64 ;;
+  *) printf 'LOKAY_WORKERS must be 1, 2 or 3\n' >&2; exit 64 ;;
 esac
 set -m
-if [[ -z "${LOKAY2_WORKER+x}" ]]; then
+if [[ -z "${LOKAY_WORKER+x}" ]]; then
   workers=()
   stop_workers() {
     trap '' TERM INT
@@ -59,19 +59,19 @@ if [[ -z "${LOKAY2_WORKER+x}" ]]; then
   }
   trap 'stop_workers TERM 143' TERM
   trap 'stop_workers INT 130' INT
-  for ((worker=0; worker<LOKAY2_WORKERS; worker++)); do
-    LOKAY2_WORKER="$worker" bash "$ROOT/scripts/lokay-service.sh" "$@" &
+  for ((worker=0; worker<LOKAY_WORKERS; worker++)); do
+    LOKAY_WORKER="$worker" bash "$ROOT/scripts/lokay-service.sh" "$@" &
     workers+=("$!")
   done
   rc=0
   for pid in "${workers[@]}"; do wait "$pid" || rc=1; done
   exit "$rc"
 fi
-case "$LOKAY2_WORKER" in
-  0|1|2) (( LOKAY2_WORKER < LOKAY2_WORKERS )) || exit 64 ;;
+case "$LOKAY_WORKER" in
+  0|1|2) (( LOKAY_WORKER < LOKAY_WORKERS )) || exit 64 ;;
   *) exit 64 ;;
 esac
-export LOKAY2_WORKER
+export LOKAY_WORKER
 monitor_ticks=0
 monitor_every="${LOKAY_MONITOR_TICKS:-5}"
 if [[ ! "$monitor_every" =~ ^[1-9][0-9]{0,8}$ ]]; then
@@ -100,7 +100,7 @@ run_child() {
   return "$status"
 }
 while true; do
-  if [[ "$LOKAY2_WORKER" == "0" ]]; then
+  if [[ "$LOKAY_WORKER" == "0" ]]; then
   if [[ -f "$LOG" ]] && (( $(wc -c <"$LOG") >= 10485760 )); then
     mv -f "$LOG" "$LOG.1" || exit 73
   fi
@@ -120,8 +120,8 @@ while true; do
   fi
   date -u '+%Y-%m-%dT%H:%M:%SZ' >>"$LOG"
   if [[ "${LOKAY_DARKFACTORY_CANARY:-0}" == "1" ]]; then
-    if [[ "${LOKAY2_REPO:-}" != "mikolaj92/lokay-sandbox" ]]; then
-      printf 'canary requires sandbox-only LOKAY2_REPO\n' >>"$LOG"
+    if [[ "${LOKAY_REPO:-}" != "mikolaj92/lokay-sandbox" ]]; then
+      printf 'canary requires sandbox-only LOKAY_REPO\n' >>"$LOG"
       exit 64
     fi
     run_child bash "$ROOT/scripts/darkfactory-canary.sh" >>"$LOG" 2>&1 || {
@@ -132,7 +132,7 @@ while true; do
   fi
   run_child "$ROOT/.venv/bin/lokay" start </dev/null >>"$LOG" 2>&1
   rc=$?
-  if [[ "$LOKAY2_WORKER" == "0" ]]; then
+  if [[ "$LOKAY_WORKER" == "0" ]]; then
     monitor_ticks=$((monitor_ticks + 1))
     if (( monitor_ticks % monitor_every == 0 )); then
       run_child "$ROOT/.venv/bin/lokay" monitor </dev/null >>"$LOG" 2>&1

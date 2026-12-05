@@ -10,8 +10,8 @@ Harness libraries persist per repository under `~/.lokay/harness2/library/agg/`;
 runs live under `~/.lokay/harness2/runs/`. See [the state machine](STATE_MACHINE.md).
 
 Install the LaunchAgents with `bash scripts/install_service.sh` from a checkout with
-`.venv/bin/lokay`. The template is `scripts/ai.mikolaj.lokay2.plist`.
-`ai.mikolaj.lokay2` runs the caretaker with KeepAlive, RunAtLoad and a 60-second
+`.venv/bin/lokay`. The template is `scripts/ai.mikolaj.lokay.plist`.
+`ai.mikolaj.lokay` runs the caretaker with KeepAlive, RunAtLoad and a 60-second
 ThrottleInterval. The installer retires the old `ai.mikolaj.lokay` label.
 
 Before each service iteration, `scripts/self_update.sh` fast-forwards a clean
@@ -20,7 +20,7 @@ After a successful update, the caretaker replaces itself with the new script.
 It parses the entire script before running, so an update cannot change a running loop.
 
 - `lokay status` prints runs from `~/.lokay/runs/*/*/state.json`.
-- Ticks log calls and transitions in `~/.lokay/ticks/`, capped by `LOKAY2_TICKS_MAX_MB` (default 300 MB; today's log is kept).
+- Ticks log calls and transitions in `~/.lokay/ticks/`, capped by `LOKAY_TICKS_MAX_MB` (default 300 MB; today's log is kept).
   `uv run lokay replay <file.jsonl|file.jsonl.gz|dir> [--repo R --issue N]` verifies transitions without external calls.
 - `~/.lokay/heartbeat.json` records UTC time, result, version, current repo/issue/node
   and node start time every tick, including during long steps and retries.
@@ -36,10 +36,10 @@ It parses the entire script before running, so an update cannot change a running
   between runs. A single long run can exceed this limit.
 - Merged worktrees are removed by the existing Merge step.
 
-Decision A/B is **rejected** for production: no locally verified B and no frozen 100-round corpus exist here, so acceptance is unmeasured and A stays the only verdict. Shadow B runs after A only when `LOKAY2_SHADOW_DECISION_MODEL` is set, uses chat with `LOKAY2_DECISION_REASONING=low`, records only `log_event(call=decide, name=shadow)`, and cannot change A, graph state or Merge; an unset flag makes no model call.
-`scripts/lokay-service.sh` defaults to `mini` at `http://192.168.1.52:8005`, after loading host environment overrides; `scripts/ai.mikolaj.lokay2.plist` supplies that address. These are routing defaults, not evidence of the running service or local inference.
-`src/lokay/effects/decide.py` (`_decide`, `to_wire`, `shadow`) sends Mini requests to `/v1/decisions` without a model, ignoring the service's nominal `GLM-5.3-Flash-EXL3` decision model. That configured name is not proof of A's identity or a verified local B; `omniroute` / `pi` configure Build/Fix separately. `src/lokay/tick.py:probes` requires HTTP 200 and `ready: true` from `/health`; readiness, a LAN address and `/v1/models` metadata (including `owned_by`) do not prove execution locality.
-Unblocking requires owner-supplied evidence for A and each B candidate: effective service API/base/model, resolved gateway route including fallbacks, and a correlated request with inference-host process/runtime logs identifying loaded weights and local hardware. No live host configuration, route trace or inference-host evidence was inspected within this checkout; model availability and local execution remain unverified. Then `lokay review-b record` and `lokay review-b replay` evaluate a frozen 100-round corpus; A stays until that report accepts B.
+Decision A/B is **blocked**: this checkout does not establish A's effective model or execution host, and no locally executed B is verified or selected. Shadow execution and production review configuration remain unchanged.
+`scripts/lokay-service.sh` defaults to `mini` at `http://192.168.1.52:8005`, after loading host environment overrides; `scripts/ai.mikolaj.lokay.plist` supplies that address. These are routing defaults, not evidence of the running service or local inference.
+`src/lokay/effects/decide.py` (`_decide`, `to_wire`) sends Mini requests to `/v1/decisions` without a model, ignoring the service's nominal `GLM-5.3-Flash-EXL3` decision model. That configured name is not proof of A's identity or a verified local B; `omniroute` / `pi` configure Build/Fix separately. `src/lokay/tick.py:probes` requires HTTP 200 and `ready: true` from `/health`; readiness, a LAN address and `/v1/models` metadata (including `owned_by`) do not prove execution locality.
+Unblocking requires owner-supplied evidence for A and each B candidate: effective service API/base/model, resolved gateway route including fallbacks, and a correlated request with inference-host process/runtime logs identifying loaded weights and local hardware. No live host configuration, route trace or inference-host evidence was inspected within this checkout; model availability and local execution remain unverified.
 
 Environment overrides can go in `~/.config/lokay/env`:
 `LOKAY_TICK_SECONDS` (60), `LOKAY_HEARTBEAT_MINUTES` (5),
@@ -72,11 +72,11 @@ Run `bash scripts/lokay-dashboard.sh`, or install the LaunchAgent (the checkout
 must be available at `~/.lokay/host`, with its dependencies installed):
 
 ```sh
-cp scripts/ai.mikolaj.lokay2-dashboard.plist ~/Library/LaunchAgents/ && launchctl load -w ~/Library/LaunchAgents/ai.mikolaj.lokay2-dashboard.plist
+cp scripts/ai.mikolaj.lokay-dashboard.plist ~/Library/LaunchAgents/ && launchctl load -w ~/Library/LaunchAgents/ai.mikolaj.lokay-dashboard.plist
 ```
 
-Overrides: `LOKAY2_REPOS_FILE`, `LOKAY_DASHBOARD_REFRESH` (seconds),
-`LOKAY_DASHBOARD_PORT`, `LOKAY2_PROVIDER`, and `LOKAY2_MODEL`.
+Overrides: `LOKAY_REPOS_FILE`, `LOKAY_DASHBOARD_REFRESH` (seconds),
+`LOKAY_DASHBOARD_PORT`, `LOKAY_PROVIDER`, and `LOKAY_MODEL`.
 Times and ETA dates use Europe/Warsaw. GitHub list limits can undercount busy
 repositories; the page states the limits.
 
@@ -100,7 +100,7 @@ The Check segment remains, with an explicit legacy recorded contract; fixtures s
 
 ### Checkout configuration is not host configuration
 
-`load_repos()` reads `LOKAY2_REPOS_FILE`, or `ROOT/repos.yaml` when unset.
+`load_repos()` reads `LOKAY_REPOS_FILE`, or `ROOT/repos.yaml` when unset.
 `ROOT` belongs to the installed Python package, not necessarily the PR checkout.
 Changing the PR's `repos.yaml` does not update a copied host file. Record the
 runner's effective path, `mikolaj92/lokay` test argv, PR number and head SHA;
@@ -125,9 +125,9 @@ summary on the final PR SHA. A manual green suite is not that evidence.
 ### Real canary (separate authorization required)
 
 No canary is enabled by installation. After explicit authorization, use the
-existing `ai.mikolaj.lokay2` LaunchAgent, not another scheduler. Its template is
-`scripts/ai.mikolaj.lokay2.plist`; installation writes
-`~/Library/LaunchAgents/ai.mikolaj.lokay2.plist`.
+existing `ai.mikolaj.lokay` LaunchAgent, not another scheduler. Its template is
+`scripts/ai.mikolaj.lokay.plist`; installation writes
+`~/Library/LaunchAgents/ai.mikolaj.lokay.plist`.
 
 Prerequisites: a Mini with pi and Decision available, an existing authenticated
 `gh` session with issue/PR write and merge permissions in
@@ -141,7 +141,7 @@ Set these in the existing `~/.config/lokay/env` only after authorization:
 
 ```sh
 LOKAY_DARKFACTORY_CANARY=1
-LOKAY2_REPO=mikolaj92/lokay-sandbox
+LOKAY_REPO=mikolaj92/lokay-sandbox
 ```
 
 The caretaker invokes `scripts/darkfactory-canary.sh` before each normal tick.
@@ -163,7 +163,7 @@ retrying; do not synthesize missing evidence.
 Disable pair creation by setting `LOKAY_DARKFACTORY_CANARY=0` in the same env
 file. The caretaker reads it on startup, so restart the existing agent only
 with authorization. To stop all factory work, unload that existing agent with
-`launchctl bootout gui/$(id -u)/ai.mikolaj.lokay2` (also requires authorization).
+`launchctl bootout gui/$(id -u)/ai.mikolaj.lokay` (also requires authorization).
 Disabling creation does not cancel already opened issues.
 
 Report evidence against `(mikolaj92/lokay, PR #1784, final SHA)` separately:

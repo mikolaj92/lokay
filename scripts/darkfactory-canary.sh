@@ -12,8 +12,8 @@ from pathlib import Path
 from lokay.effects.gh import _gh
 
 REPO = 'mikolaj92/lokay-sandbox'
-if os.environ.get('LOKAY2_REPO') != REPO:
-    raise SystemExit('canary requires LOKAY2_REPO=mikolaj92/lokay-sandbox')
+if os.environ.get('LOKAY_REPO') != REPO:
+    raise SystemExit('canary requires LOKAY_REPO=mikolaj92/lokay-sandbox')
 root = Path.home() / '.lokay/darkfactory-canary'
 root.mkdir(parents=True, exist_ok=True)
 lock = (root / 'lock').open('a')

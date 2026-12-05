@@ -250,8 +250,8 @@ def decide_batches(kind: str, rows: list[dict], state: dict, decide_request=None
     from lokay.effects.decide import decide
 
     decide_request = decide_request or decide
-    api = os.environ.get("LOKAY2_DECISION_API") or "mini"
-    model = "" if api == "mini" else os.environ.get("LOKAY2_DECISION_MODEL") or os.environ["LOKAY2_MODEL"]
+    api = os.environ.get("LOKAY_DECISION_API") or "mini"
+    model = "" if api == "mini" else os.environ.get("LOKAY_DECISION_MODEL") or os.environ["LOKAY_MODEL"]
 
     def request(batch):
         internal = questions(kind, batch)

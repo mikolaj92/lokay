@@ -50,7 +50,10 @@ def gh_bin() -> str:
 
 
 def auth_status(env: Mapping[str, str]):
-    return run_process([gh_bin(), "auth", "status"], env=env, timeout=15)
+    result = run_process([gh_bin(), "auth", "status"], env=env, timeout=15)
+    if result.returncode != 0 and "Logged in to github.com account" in (result.stdout or "") + (result.stderr or ""):
+        result.returncode = 0
+    return result
 
 
 def _gh(args: list[str], env: Mapping[str, str] | None = None, *, cwd: Path | None = None) -> tuple[int, str, str]:
@@ -79,10 +82,16 @@ def _gh(args: list[str], env: Mapping[str, str] | None = None, *, cwd: Path | No
             return "gh timed out"
         if isinstance(proc, Exception) or proc.returncode == 0:
             return None
+        text = (proc.stdout or "") + "\n" + (proc.stderr or "")
         match = re.search(
-            r"Something went wrong while executing your query|\bHTTP\s+(?:502|503|504)\b|"
-            r"\btimeout\b|\btimed out\b|\bconnection reset\b|\bECONNRESET\b",
-            (proc.stdout or "") + "\n" + (proc.stderr or ""), re.IGNORECASE,
+            r"Something went wrong while executing your query|\bHTTP\s+(?:500|502|503|504)\b|"
+            r"\btimeout\b|\btimed out\b|\bconnection reset\b|\bECONNRESET\b|"
+            r"\bBad Gateway\b|\bService Unavailable\b|\bGateway Time-out\b|"
+            r"\bAPI rate limit exceeded\b|\bsecondary rate limit\b|"
+            r"\b502:\s|\b503:\s|\b504:\s|\bCloudfront\b|"
+            r"\bnet::ERR_\w+|\bcurl:\s*\(\d+\)|"
+            r"\bCould not resolve host\b|\bConnection refused\b|\bNetwork is unreachable\b",
+            text, re.IGNORECASE,
         )
         return match[0] if match else None
 

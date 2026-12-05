@@ -1646,7 +1646,7 @@ for findings, expected in ((gate_uwagi, None),
          patch("lokay.tick.rounds_append"), \
          patch("lokay.tick.replan_prompt", return_value="revise plan"), \
          patch("lokay.tick.time.time", return_value=1000000), \
-         patch.dict("os.environ", {"LOKAY2_LADDER_HOURS": "6"}):
+         patch.dict("os.environ", {"LOKAY_LADDER_HOURS": "6"}):
         assert tick.escalate(picked) == expected
         if expected is None:
             assert tick.escalate(picked, gate_uwagi, force=True) is None
@@ -2303,7 +2303,7 @@ for factory in (True, False):
             store.state_update(name, 1, _event={"action": "enter_node", "outcome": {"node": "plan"}},
                                result="check", pr=7 if polling else None)
             updates = stack.enter_context(patch.object(tick, "state_update", wraps=store.state_update))
-            picked = tick.pick({"LOKAY2_REPO": name, "LOKAY2_ISSUE": "1"})
+            picked = tick.pick({"LOKAY_REPO": name, "LOKAY_ISSUE": "1"})
             events = [call.kwargs for call in updates.call_args_list if "_event" in call.kwargs]
             if factory:
                 assert picked["result"] == "picked" and picked["node"] == "plan", picked
@@ -2316,7 +2316,7 @@ for factory in (True, False):
                 assert "closed_on_github" not in events[0]
                 assert store.state_read(name, 1)["result"] == "closed"
                 updates.reset_mock()
-                assert tick.pick({"LOKAY2_REPO": name, "LOKAY2_ISSUE": "1"})["result"] == "idle"
+                assert tick.pick({"LOKAY_REPO": name, "LOKAY_ISSUE": "1"})["result"] == "idle"
                 updates.assert_not_called()
             plan.assert_not_called()
 print("human close checks: green")
@@ -2396,7 +2396,7 @@ for age, idle, expected in ((8 * 3600, 8 * 3600, None),
     repeated = store.pick_ladder_fields(saved, now)
     assert abs(repeated["ladder_since"] - fields["ladder_since"]) <= 1, repeated
     with patch("lokay.tick.time.time", return_value=now), \
-         patch.dict("os.environ", {"LOKAY2_LADDER_HOURS": "6"}), \
+         patch.dict("os.environ", {"LOKAY_LADDER_HOURS": "6"}), \
          patch("lokay.tick.state_read", return_value=saved), \
          patch("lokay.tick.state_update") as update, \
          patch("lokay.tick.rounds_append"), \
@@ -2461,7 +2461,7 @@ with ExitStack() as stack:
     stack.enter_context(patch.object(tick, "open_pr_for", return_value=None))
     stack.enter_context(patch.object(graph, "pick", side_effect=select))
     updates = stack.enter_context(patch.object(tick, "state_update", wraps=store.state_update))
-    env = {"LOKAY2_REPO": name, "LOKAY2_ISSUE": "1"}
+    env = {"LOKAY_REPO": name, "LOKAY_ISSUE": "1"}
 
     def poll():
         updates.reset_mock()
@@ -2937,7 +2937,7 @@ from lokay import observe
 script = Path("scripts/lokay-service.sh").read_text()
 path_line = next(line for line in script.splitlines() if line.startswith("export PATH="))
 loop = script[script.index("while true; do"):]
-assert 'if [[ "$LOKAY2_WORKER" == "0" ]]; then\n    monitor_ticks=' in loop
+assert 'if [[ "$LOKAY_WORKER" == "0" ]]; then\n    monitor_ticks=' in loop
 assert 'if (( monitor_ticks % monitor_every == 0 )); then\n      run_child "$ROOT/.venv/bin/lokay" monitor' in loop
 assert loop.index('" monitor </dev/null') < loop.rindex('run_child sleep "$LOKAY_TICK_SECONDS"')
 validation = script[script.index("monitor_ticks=0"):script.index('active=""')]
@@ -3077,7 +3077,7 @@ with TemporaryDirectory() as directory:
     assert stalls[0]["picks"] == 38 and stalls[0]["merges"] == 0, stalls
     store.write_artifact(root / "heartbeat.json", json.dumps({"time": now.isoformat()}))
     with patch.object(observe, "HOME", root), patch.object(observe, "RUNS", root / "runs"), \
-            patch.dict(os.environ, {"LOKAY_ALARM_REPO": "mikolaj92/lokay"}), \
+            patch.dict(os.environ, {"LOKAY_ALARM_REPO": "owner/fala"}), \
             patch.object(observe, "gh_json", return_value=[]), patch.object(observe, "gh_ok") as action:
         assert observe.monitor()["result"] == "stalled"
         args = action.call_args.args[0]
@@ -3472,7 +3472,7 @@ for parked in (True, False):
         stack.enter_context(patch.object(tick, "open_issues", return_value=[]))
         stack.enter_context(patch.object(tick, "gh_json", return_value={"data": {"repository": {}}}))
         remote = stack.enter_context(patch.object(tick, "gh_ok"))
-        result = tick.pick({"LOKAY2_REPO": name})
+        result = tick.pick({"LOKAY_REPO": name})
         if parked:
             assert result["result"] == "picked" and result["node"] == "plan", result
             assert store.state_read(name, 1)["no_progress"] == 0
@@ -3642,7 +3642,7 @@ with TemporaryDirectory() as directory, ExitStack() as stack:
                                (tick, "list_prs", [pr]), (tick, "open_issues", []),
                                (tick, "gh_json", {"data": {"repository": {}}})):
         stack.enter_context(patch.object(target, name, return_value=value))
-    picked = tick.pick({"LOKAY2_REPO": "o/r"})
+    picked = tick.pick({"LOKAY_REPO": "o/r"})
     assert picked["result"] == "picked", picked
     tick.release_lock(picked["held"])
     pick = measure.ledger(home)[0]
@@ -3973,7 +3973,7 @@ with TemporaryDirectory() as directory, ExitStack() as stack:
     stack.enter_context(patch.object(tick, "open_pr_for", return_value=None))
     stack.enter_context(patch.object(tick, "open_issues", return_value=[]))
     stack.enter_context(patch.object(tick, "list_prs", return_value=[]))
-    picked = tick.pick({"LOKAY2_REPO": name})
+    picked = tick.pick({"LOKAY_REPO": name})
     assert picked["result"] == "picked" and picked["issue"] == 307 and picked["node"] == "plan", picked
     tick.release_lock(picked["held"])
     saved = store.state_read(name, 307)
@@ -4199,7 +4199,7 @@ with ExitStack() as stack:
     stack.enter_context(patch.object(store, "acquire_lock", return_value={"result": "held"}))
     stack.enter_context(patch.object(store, "release_lock"))
     events = stack.enter_context(patch.object(store, "log_event"))
-    with pi._pi_admission(["pi", "-p", "prompt"], {"LOKAY2_WORKERS": "2"}):
+    with pi._pi_admission(["pi", "-p", "prompt"], {"LOKAY_WORKERS": "2"}):
         pass
     assert snapshot.call_count == 2, snapshot.call_count
     events.assert_called_once_with("outside factory", pids=[21])
@@ -4209,7 +4209,7 @@ with TemporaryDirectory() as directory, ExitStack() as stack:
         stack.enter_context(patch.object(module, "HOME", home))
         stack.enter_context(patch.object(module, "RUNS", home / "runs"))
     stack.enter_context(patch.dict(os.environ, {"HOME": directory, "LOKAY_VERSION": "deploy-head",
-                                               "LOKAY2_REPOS_FILE": str(home / "repos.yaml")}))
+                                               "LOKAY_REPOS_FILE": str(home / "repos.yaml")}))
     head = stack.enter_context(patch.object(git_effects, "git", return_value="deploy-head"))
     merged = {"kind": "merged", "tick": "a65e0acc", "repo": "owner/repo", "issue": 2323, "sha": "abc123"}
     store.write_text_atomic(home / "ledger.jsonl", json.dumps(merged) + "\n")
@@ -4260,19 +4260,19 @@ with TemporaryDirectory() as directory, ExitStack() as stack:
     repos_a = "repos:\n  - {name: owner/a, clone_path: /tmp/a, test: [true], merge: off}\n"
     repos_b = repos_a.replace("owner/a", "owner/b")
     store.write_text_atomic(home / "repos.yaml", repos_a)
-    os.environ["LOKAY2_MODEL"] = "deployed-model"
+    os.environ["LOKAY_MODEL"] = "deployed-model"
     os.environ["LOKAY_VERSION"] = "control-head"
     head.return_value = "control-head"
     store.record_deploy()
     assert config.load_repos()[0]["name"] == "owner/a"
     recorded = (home / "deploy.json").read_bytes()
-    os.environ["LOKAY2_MODEL"] = "other-model"
+    os.environ["LOKAY_MODEL"] = "other-model"
     store.write_text_atomic(home / "repos.yaml", repos_b)
     with patch.object(store, "log_event") as events:
         store.enforce_deploy()
-    assert os.environ["LOKAY2_MODEL"] == "deployed-model"
+    assert os.environ["LOKAY_MODEL"] == "deployed-model"
     assert config.load_repos()[0]["name"] == "owner/a"
-    assert any(call.args == ("outside factory",) and call.kwargs.get("key") == "LOKAY2_MODEL"
+    assert any(call.args == ("outside factory",) and call.kwargs.get("key") == "LOKAY_MODEL"
                and call.kwargs.get("running") == "other-model" and call.kwargs.get("deployed") == "deployed-model"
                for call in events.call_args_list), events.call_args_list
     assert any(call.args == ("outside factory",) and call.kwargs.get("file") == str((home / "repos.yaml").resolve())
@@ -4281,11 +4281,11 @@ with TemporaryDirectory() as directory, ExitStack() as stack:
     store.record_deploy()
     assert (home / "deploy.json").read_bytes() == recorded
     os.environ["LOKAY_VERSION"] = "new-control-head"
-    os.environ["LOKAY2_MODEL"] = "other-model"
+    os.environ["LOKAY_MODEL"] = "other-model"
     head.return_value = "new-control-head"
     store.record_deploy()
     store.enforce_deploy()
-    assert os.environ["LOKAY2_MODEL"] == "other-model"
+    assert os.environ["LOKAY_MODEL"] == "other-model"
     assert config.load_repos()[0]["name"] == "owner/b"
     config._load_repos.cache_clear()
 print("one control checks: green")
@@ -4307,7 +4307,7 @@ real_monotonic = time.monotonic
 with TemporaryDirectory() as directory, ExitStack() as stack:
     root = Path(directory)
     stack.enter_context(patch.dict(os.environ, {"HOME": directory, "LOKAY_STATE_DIR": directory,
-                                               "LOKAY2_WORKERS": "2"}))
+                                               "LOKAY_WORKERS": "2"}))
     stack.enter_context(patch.object(pi, "HOME", root))
     stack.enter_context(patch.object(store, "HOME", root))
     stack.enter_context(patch.object(pi.shutil, "disk_usage", return_value=SimpleNamespace(free=6000000000)))
@@ -4341,13 +4341,13 @@ from unittest.mock import patch
 from lokay import finish, h2, store, tick
 from lokay.types import Run
 
-env = {"LOKAY2_PROVIDER": "omniroute", "LOKAY2_MODEL": "gb10/current",
-       "LOKAY2_DECISION_API": "chat", "LOKAY2_DECISION_MODEL": "working",
-       "LOKAY2_DECISION_BASE_URL": "http://router/v1", "LOKAY2_DECISION_API_KEY": "secret"}
+env = {"LOKAY_PROVIDER": "omniroute", "LOKAY_MODEL": "gb10/current",
+       "LOKAY_DECISION_API": "chat", "LOKAY_DECISION_MODEL": "working",
+       "LOKAY_DECISION_BASE_URL": "http://router/v1", "LOKAY_DECISION_API_KEY": "secret"}
 def request(args, **kwargs):
     assert "secret" not in " ".join(args)
     assert kwargs["input"] == "authorization: Bearer secret\n"
-    assert args[:5] == ["/usr/bin/curl", "-sS", "-m", "5", "-w"]
+    assert args[:5] == ["/usr/bin/curl", "-sS", "-m", "60", "-w"]
     build = args[-1].endswith("/chat/completions")
     if build:
         assert json.loads(args[args.index("-d") + 1])["model"] == "gb10/current"
@@ -4364,7 +4364,7 @@ with ExitStack() as stack:
     assert report["decision_host"] == "ok" and report["build_host"] == "fail", report
     assert not tick.host_ready(report)
     assert tick.pick(env)["reason"] == "host_down"
-    assert tick.probes(dict(env, LOKAY2_GB10="down"))["build_host"] == "fail"
+    assert tick.probes(dict(env, LOKAY_GB10="down"))["build_host"] == "fail"
     for call in calls:
         call.assert_not_called()
 
@@ -4491,7 +4491,7 @@ from unittest.mock import patch
 from lokay import h2, store, tick
 from lokay.types import Run
 
-env = {"LOKAY2_PROVIDER": "omniroute", "LOKAY2_MODEL": "gb10/current"}
+env = {"LOKAY_PROVIDER": "omniroute", "LOKAY_MODEL": "gb10/current"}
 with TemporaryDirectory() as temporary, ExitStack() as stack:
     root = Path(temporary)
     for key, value in (("HOME", root), ("RUNS", root / "runs"), ("LOCKS", root / "locks")):

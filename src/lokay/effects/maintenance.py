@@ -79,7 +79,7 @@ def sweep(aggressive: bool) -> None:
                 attempted = True
                 before = shutil.disk_usage(home).free
                 store.write_json(timestamp, {"time": now})
-                repos_file = child.get("LOKAY2_REPOS_FILE")
+                repos_file = child.get("LOKAY_REPOS_FILE")
                 configured = load_repos(Path(repos_file) if repos_file else None)
                 owners = {(str(Path(repo["clone_path"]).expanduser()), repo["name"].casefold())
                           for repo in configured}

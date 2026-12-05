@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def load_repos(path: Path | None = None) -> list[dict]:
     if path is None:
-        path = Path(os.environ.get("LOKAY2_REPOS_FILE") or ROOT / "repos.yaml")
+        path = Path(os.environ.get("LOKAY_REPOS_FILE") or ROOT / "repos.yaml")
     return _load_repos(path.resolve())
 
 

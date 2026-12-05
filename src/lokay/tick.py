@@ -115,14 +115,14 @@ class Escalated(BaseException):
 def probes(env: dict[str, str] | None = None) -> dict[str, str]:
     child = dict(os.environ if env is None else env)
     out: dict[str, str] = {}
-    api = child.get("LOKAY2_DECISION_API") or "mini"
-    if child.get("LOKAY2_GB10") == "down":
+    api = child.get("LOKAY_DECISION_API") or "mini"
+    if child.get("LOKAY_GB10") == "down":
         out["decision_host"] = "fail"
     else:
-        base = child.get("LOKAY2_DECISION_BASE_URL") or ("" if api == "chat" else "http://192.168.1.52:8005")
+        base = child.get("LOKAY_DECISION_BASE_URL") or ("" if api == "chat" else "http://192.168.1.52:8005")
         url = base.rstrip("/") + ("/models" if api == "chat" else "/health")
-        args = ["/usr/bin/curl", "-sS", "-m", "5", "-w", "\n%{http_code}"]
-        key = child.get("LOKAY2_DECISION_API_KEY")
+        args = ["/usr/bin/curl", "-sS", "-m", "60", "-w", "\n%{http_code}"]
+        key = child.get("LOKAY_DECISION_API_KEY")
         if key:
             args.extend(["-H", "@-"])
         args.append(url)
@@ -130,7 +130,7 @@ def probes(env: dict[str, str] | None = None) -> dict[str, str]:
             fetched = run_process(
                 args,
                 env=child,
-                timeout=8,
+                timeout=75,
                 input=f"authorization: Bearer {key}\n" if key else None,
             )
             raw, _, code = (fetched.stdout or "").rpartition("\n")
@@ -139,30 +139,30 @@ def probes(env: dict[str, str] | None = None) -> dict[str, str]:
             out["decision_host"] = "ok" if ready else "fail"
         except Exception:
             out["decision_host"] = "fail"
-    out["provider"] = "ok" if child.get("LOKAY2_PROVIDER") and child.get("LOKAY2_PROVIDER") != child.get("PI_PROVIDER", "") else "fail"
-    if child.get("LOKAY2_PROVIDER") and "PI_PROVIDER" not in child:
+    out["provider"] = "ok" if child.get("LOKAY_PROVIDER") and child.get("LOKAY_PROVIDER") != child.get("PI_PROVIDER", "") else "fail"
+    if child.get("LOKAY_PROVIDER") and "PI_PROVIDER" not in child:
         out["provider"] = "ok"
     out["build_host"] = "fail"
-    if child.get("LOKAY2_GB10") != "down" and child.get("LOKAY2_MODEL"):
-        base = child.get("LOKAY2_DECISION_BASE_URL") or ""
-        args = ["/usr/bin/curl", "-sS", "-m", "5", "-w", "\n%{http_code}",
+    if child.get("LOKAY_GB10") != "down" and child.get("LOKAY_MODEL"):
+        base = child.get("LOKAY_DECISION_BASE_URL") or ""
+        args = ["/usr/bin/curl", "-sS", "-m", "60", "-w", "\n%{http_code}",
                 "-H", "content-type: application/json", "-d", json.dumps({
-                    "model": child["LOKAY2_MODEL"], "max_tokens": 1,
+                    "model": child["LOKAY_MODEL"], "max_tokens": 1,
                     "messages": [{"role": "user", "content": "ok"}],
                 })]
-        key = child.get("LOKAY2_DECISION_API_KEY")
+        key = child.get("LOKAY_DECISION_API_KEY")
         if key:
             args.extend(["-H", "@-"])
         args.append(base.rstrip("/") + "/chat/completions")
         try:
-            fetched = run_process(args, env=child, timeout=8,
+            fetched = run_process(args, env=child, timeout=75,
                                   input=f"authorization: Bearer {key}\n" if key else None)
             code = (fetched.stdout or "").rpartition("\n")[2].strip()
             out["build_host"] = "ok" if fetched.returncode == 0 and code == "200" else "fail"
         except Exception:
             pass
-    out["model"] = "ok" if child.get("LOKAY2_MODEL") else "fail"
-    out["decision"] = "ok" if api == "mini" or child.get("LOKAY2_DECISION_MODEL") else "fail"
+    out["model"] = "ok" if child.get("LOKAY_MODEL") else "fail"
+    out["decision"] = "ok" if api == "mini" or child.get("LOKAY_DECISION_MODEL") else "fail"
     out["pi"] = "ok" if shutil.which("pi", path=child.get("PATH")) else "fail"
     try:
         gh = auth_status(child)
@@ -239,9 +239,9 @@ def pick(env: dict[str, str] | None = None) -> dict:
         return {"result": "idle", "reason": "host_down", "failed": failed}
     recover_host_down()
     child = os.environ if env is None else env
-    repos_file = child.get("LOKAY2_REPOS_FILE")
-    only_repo = child.get("LOKAY2_REPO")
-    only_issue = int(child["LOKAY2_ISSUE"]) if child.get("LOKAY2_ISSUE") else None
+    repos_file = child.get("LOKAY_REPOS_FILE")
+    only_repo = child.get("LOKAY_REPO")
+    only_issue = int(child["LOKAY_ISSUE"]) if child.get("LOKAY_ISSUE") else None
     configured = load_repos(Path(repos_file) if repos_file else None)
     repos = [repo for repo in configured if not only_repo or repo["name"] == only_repo]
     blocked = []
@@ -500,14 +500,14 @@ def pick(env: dict[str, str] | None = None) -> dict:
                     open_prs.add(issue)
                     continue
                 if open_pr_for(name, f"lokay/{issue}") is None:
-                    break
+                    continue
                 open_prs.add(issue)
             else:
                 for row in issues:
                     saved = state_read(name, row["number"])
                     if saved.get("failures", 0):
                         blocked.append((name, row["number"], saved))
-            repo = replace(repo, issues=issues[:len(states)], states={**repo.states, **states},
+            repo = replace(repo, issues=issues, states={**repo.states, **states},
                            open_prs=frozenset(open_prs))
         else:
             held = acquire_lock(lock_path(name.split("/")[0], name))
@@ -1051,9 +1051,9 @@ def escalate(picked: dict, uwagi: list | None = None, *, force: bool = False,
     if not any(saved.get(key) for key in ("diff_changed_at", "issue_since", "ladder_since")):
         state_update(repo, issue, ladder_since=now)
     since = store.ladder_start(saved, now)
-    hours = float(os.environ.get("LOKAY2_LADDER_HOURS", "6"))
+    hours = float(os.environ.get("LOKAY_LADDER_HOURS", "6"))
     if not 0 < hours < float("inf"):
-        raise ValueError("LOKAY2_LADDER_HOURS must be positive")
+        raise ValueError("LOKAY_LADDER_HOURS must be positive")
     timed_out = now - since >= hours * 3600
     if not force and not timed_out:
         if saved.get("result") == "wait":

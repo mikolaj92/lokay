@@ -193,10 +193,12 @@ def monitor() -> dict:
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         stalls = []
         reasons.append(f"Stalled repo lookup failed: {exc}")
+    repo = os.environ.get("LOKAY_ALARM_REPO", "mikolaj92/lokay")
     for stall in stalls:
+        if stall["repo"] != repo:
+            continue
         reasons.append(f"{stall['repo']}: repo bez merge 7 dni i czerwony main ponad 48 h; "
                        f"red_main {stall['hours']:.1f} h; picks {stall['picks']}; merges 7d {stall['merges']}")
-    repo = os.environ.get("LOKAY_ALARM_REPO", "mikolaj92/lokay")
     rows = gh_json(["issue", "list", "--repo", repo, "--state", "open",
                     "--search", "lokay-stalled in:title", "--limit", "1000000", "--json", "number,title,body"],
                    error="alarm lookup failed", strip=False, default="[]")

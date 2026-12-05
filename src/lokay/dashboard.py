@@ -145,13 +145,13 @@ def kind(files) -> str:
 
 
 def models() -> dict:
-    names = ("LOKAY2_PROVIDER", "LOKAY2_MODEL")
+    names = ("LOKAY_PROVIDER", "LOKAY_MODEL")
     values = {name: os.environ[name] for name in names if os.environ.get(name)}
     if len(values) < 2:
         try:
             with (Path.home() / ".config/lokay/env").open() as stream:
                 for line in stream:
-                    match = re.match(r"^\s*export\s+(LOKAY2_PROVIDER|LOKAY2_MODEL)=(.*)$", line)
+                    match = re.match(r"^\s*export\s+(LOKAY_PROVIDER|LOKAY_MODEL)=(.*)$", line)
                     if match and match[1] not in values:
                         try:
                             parts = shlex.split(match[2], comments=True)

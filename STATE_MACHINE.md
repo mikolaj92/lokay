@@ -1,4 +1,4 @@
-# Maszyna stanów lokay2
+# Maszyna stanów lokay
 
 ## Rewizje i zakres dowodu
 
@@ -203,7 +203,7 @@ Historyczny [start.py][H1] ma wymienione w issue numery linii; nie przenosimy ic
 [S11]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/build.py
 [S12]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/state.py
 [S13]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/lock.py
-[S14]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/scripts/ai.mikolaj.lokay2.plist
+[S14]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/scripts/ai.mikolaj.lokay.plist
 [S15]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/check.py
 [S16]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/scope.py
 [S17]: https://github.com/mikolaj92/lokay/blob/594334bd391da5958153d864b972a869cdecf565/src/lokay/git.py
