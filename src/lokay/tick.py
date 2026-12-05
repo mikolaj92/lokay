@@ -798,7 +798,7 @@ def _split_issue(picked: dict, root: Path) -> dict:
             task = {**task, "blocked_by": [children[item] for item in task["after"]]}
         number = create_child_issue(picked["repo"], picked["issue"], index, task,
                                     saved.get("split_generation", 0))
-        state_update(picked["repo"], number, blocked_by=task.get("blocked_by", []))
+        state_update(picked["repo"], number, blocked_by=task.get("blocked_by", []), _event={"action": "enter_node", "outcome": {"node": "plan"}}, result="pending")
         children.append(number)
         state_update(picked["repo"], picked["issue"], children=children)
     state_update(picked["repo"], picked["issue"], awaiting="children", _event={"action": "enter_node", "outcome": {"node": "plan"}},
