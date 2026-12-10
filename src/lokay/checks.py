@@ -488,22 +488,18 @@ def diff_paths(x: CheckInput) -> CheckResult:
 
 def declared_scope(x: CheckInput) -> CheckResult:
     declared = set()
-    dirs = set()
     for match in re.finditer(r"(?im)^(#{1,6})\s*[^\n]*\b(?:pliki|files)\b[^\n]*$", x.plan):
-        level = len(match.group(1))
         rest = x.plan[match.end():]
-        end = re.search(rf"(?m)^#{{1,{level}}}\s", rest)
-        block = rest[:end.start()] if end else rest
+        stop = re.search(rf"(?m)^#{{1,{len(match.group(1))}}}\s", rest)
+        block = rest[:stop.start()] if stop else rest
         declared.update(path.removeprefix("./") for path in re.findall(
-            r"(?<![\w./-])(?:[\w.-]+/)*[\w.-]*\.[A-Za-z]\w*", block))
-        dirs.update(token.removeprefix("./") for token in re.findall(
-            r"(?<![\w./-])(?:[\w.-]+/)+(?![\w])", block))
-    if not declared and not dirs:
+            r"(?<![\w./-])(?:[\w.-]+/)*[\w.-]*\.[A-Za-z]\w*|(?<![\w./-])(?:[\w.-]+/)+", block))
+    if not declared:
         return CheckResult("declared_scope", "pass", "plan has no file list", ())
     changed = sorted(path for block in x.diff.split("diff --git ")[1:]
                      if (path := _diff_path(block)) is not None)
-    outside = [path for path in changed
-               if path not in declared and not any(path.startswith(token) for token in dirs)]
+    outside = [path for path in changed if path not in declared and not any(
+        path.startswith(token) for token in declared if token.endswith("/"))]
     if outside:
         return CheckResult("declared_scope", "fail",
                            "changes outside declared scope: " + ", ".join(outside), tuple(
