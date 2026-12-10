@@ -487,26 +487,19 @@ def diff_paths(x: CheckInput) -> CheckResult:
 
 
 def declared_scope(x: CheckInput) -> CheckResult:
-    changed = sorted(path for block in x.diff.split("diff --git ")[1:]
-                     if (path := _diff_path(block)) is not None)
-    names = {Path(path).name for path in changed}
     declared = set()
-    for heading in re.finditer(r"(?im)^(#{1,6})[ \t]*[^\n]*\b(?:pliki|files)\b(?:[ \t]|$)[^\n]*$", x.plan):
-        rest = x.plan[heading.end():]
-        stop = re.search(rf"(?m)^#{{1,{len(heading.group(1))}}}(?:[ \t]|$)", rest)
+    for match in re.finditer(r"(?im)^(#{1,6})\s*[^\n]*\b(?:pliki|files)\b[^\n]*$", x.plan):
+        rest = x.plan[match.end():]
+        stop = re.search(rf"(?m)^#{{1,{len(match.group(1))}}}\s", rest)
         block = rest[:stop.start()] if stop else rest
-        for match in re.findall(r"(?<![\w./-])(?:\./)?[\w.-]+(?:(?:/[\w.-]+)+/?)?(?![\w./-])", block):
-            token = match.removeprefix("./").rstrip(".")
-            if not token or token in {".", ".."}:
-                continue
-            if (token.count("/") or Path(token).suffix or token.startswith(".")
-                    or token in names or Path(token).name in names or (x.worktree / token).exists()):
-                declared.add(token)
+        declared.update(path.removeprefix("./") for path in re.findall(
+            r"(?<![\w./-])(?:[\w.-]+/)*[\w.-]*\.[A-Za-z]\w*|(?<![\w./-])(?:[\w.-]+/)+", block))
     if not declared:
         return CheckResult("declared_scope", "pass", "plan has no file list", ())
-    outside = [path for path in changed if not any(
-        path == token or path.startswith(token.rstrip("/") + "/") or Path(token).name == Path(path).name
-        for token in declared)]
+    changed = sorted(path for block in x.diff.split("diff --git ")[1:]
+                     if (path := _diff_path(block)) is not None)
+    outside = [path for path in changed if path not in declared and not any(
+        path.startswith(token) for token in declared if token.endswith("/"))]
     if outside:
         return CheckResult("declared_scope", "fail",
                            "changes outside declared scope: " + ", ".join(outside), tuple(
