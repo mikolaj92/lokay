@@ -491,8 +491,10 @@ def declared_scope(x: CheckInput) -> CheckResult:
                      if (path := _diff_path(block)) is not None)
     names = {Path(path).name for path in changed}
     declared = set()
-    for section in re.split(r"(?im)^#{1,6}[ \t]*[^\n]*\b(?:pliki|files)\b(?:[ \t]|$)[^\n]*$", x.plan)[1:]:
-        block = re.split(r"(?m)^#{1,6}(?:[ \t]|$)", section, maxsplit=1)[0]
+    for heading in re.finditer(r"(?im)^(#{1,6})[ \t]*[^\n]*\b(?:pliki|files)\b(?:[ \t]|$)[^\n]*$", x.plan):
+        rest = x.plan[heading.end():]
+        stop = re.search(rf"(?m)^#{{1,{len(heading.group(1))}}}(?:[ \t]|$)", rest)
+        block = rest[:stop.start()] if stop else rest
         for match in re.findall(r"(?<![\w./-])(?:\./)?[\w.-]+(?:(?:/[\w.-]+)+/?)?(?![\w./-])", block):
             token = match.removeprefix("./").rstrip(".")
             if not token or token in {".", ".."}:
