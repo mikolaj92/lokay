@@ -495,7 +495,7 @@ def declared_scope(x: CheckInput) -> CheckResult:
         rest = x.plan[match.end():]
         stop = re.search(rf"(?m)^#{{1,{len(match.group(1))}}}\s", rest)
         block = rest[:stop.start()] if stop else rest
-        for token in re.findall(r"(?<![\w./-])(?:[\w.-]+/)*[\w.-]+", block):
+        for token in re.findall(r"(?<![\w./-])(?:[\w.-]+/)*[\w.-]+/?", block):
             path = token.removeprefix("./")
             if ("/" in path or path.startswith(".") or re.search(r"\.[A-Za-z]\w*$", path)
                     or Path(path).name in basenames or (x.worktree / path).exists()):
